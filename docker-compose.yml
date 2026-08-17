@@ -1,0 +1,130 @@
+version: '3.5'
+
+services:
+
+  localstack:
+    container_name: localstack
+    image: localstack/localstack:4.14.0
+    environment:
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SERVICES: sqs,dynamodb
+      DEBUG: 1
+    ports:
+      - "4566:4566"
+    networks:
+      - desafio
+    volumes:
+      - ./localstack/init:/etc/localstack/init/ready.d
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:4566/_localstack/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mysql:
+    container_name: mysql-db
+    image: mysql:8.0.41
+    command: --default-authentication-plugin=mysql_native_password
+    restart: always
+    environment:
+      MYSQL_DATABASE: desafiomotordb
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: admin
+      MYSQL_ROOT_PASSWORD: admin
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 5s
+      retries: 10
+    ports:
+      - "3306:3306"
+    networks:
+      - desafio
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  dynamodb-admin:
+    container_name: dynamodb-admin
+    image: aaronshaf/dynamodb-admin:latest
+    environment:
+      - DYNAMO_ENDPOINT=http://localstack:4566
+      - AWS_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+    ports:
+      - "8001:8001"
+    depends_on:
+      - localstack
+    networks:
+      - desafio
+
+  desafio-api:
+    container_name: desafio-api
+    image: desafio-api-image:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT=http://localstack:4566
+      - AWS_CREDENTIALS_ACCESS_KEY=test
+      - AWS_CREDENTIALS_SECRET_KEY=test
+      - AWS_RDS_URL=jdbc:mysql://mysql:3306/desafiomotordb?useSSL=false&allowPublicKeyRetrieval=true
+      - AWS_RDS_USER=admin
+      - AWS_RDS_PASSWORD=admin
+      - SERVER_PORT=8080
+    depends_on:
+      - localstack
+    networks:
+      - desafio
+
+  desafio-lista:
+    container_name: desafio-lista
+    image: desafio-lista-image:latest
+    ports:
+      - "8084:8084"
+    environment:
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT=http://localstack:4566
+      - AWS_CREDENTIALS_ACCESS_KEY=test
+      - AWS_CREDENTIALS_SECRET_KEY=test
+      - AWS_RDS_URL=jdbc:mysql://mysql:3306/desafiomotordb?useSSL=false&allowPublicKeyRetrieval=true
+      - AWS_RDS_USER=admin
+      - AWS_RDS_PASSWORD=admin
+      - SERVER_PORT=8084
+    depends_on:
+      - localstack
+    networks:
+      - desafio
+
+  desafio-motor:
+    container_name: desafio-motor
+    image: desafio-motor-image:latest
+    ports:
+      - "8082:8082"
+    environment:
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT=http://localstack:4566
+      - AWS_CREDENTIALS_ACCESS_KEY=test
+      - AWS_CREDENTIALS_SECRET_KEY=test
+      - AWS_RDS_URL=jdbc:mysql://mysql:3306/desafiomotordb?useSSL=false&allowPublicKeyRetrieval=true
+      - AWS_RDS_USER=admin
+      - AWS_RDS_PASSWORD=admin
+      - SERVER_PORT=8082
+    depends_on:
+      - mysql
+      - localstack
+    networks:
+      - desafio
+
+
+
+networks:
+  desafio:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  localstack-data:

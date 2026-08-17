@@ -1,0 +1,34 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: desafio-lista
+
+  cloud:
+    aws:
+      endpoint: ${AWS_ENDPOINT:http://localhost:4566}
+      region: ${AWS_REGION:us-east-1}
+      credentials:
+        access-key: ${AWS_CREDENTIALS_ACCESS_KEY:test}
+        secret-key: ${AWS_CREDENTIALS_SECRET_KEY:test}
+      sqs:
+        queue:
+          comando-analiserisco-lista: ${AWS_SQS_COMANDO_ANALISERISCO:sqs-comando-analiserisco-lista}
+          retorno-analiserisco-lista: ${AWS_SQS_RETORNO_ANALISERISCO:sqs-retorno-analiserisco-lista}
+
+### ACTUATOR / MICROMETER
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, beans
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0
+    propagation:
+      type: b3

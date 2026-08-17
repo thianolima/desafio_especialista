@@ -1,0 +1,53 @@
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: desafio-motor
+
+  cloud:
+    aws:
+      endpoint: ${AWS_ENDPOINT:http://localhost:4566}
+      region: ${AWS_REGION:us-east-1}
+      credentials:
+        access-key: ${AWS_CREDENTIALS_ACCESS_KEY:test}
+        secret-key: ${AWS_CREDENTIALS_SECRET_KEY:test}
+      sqs:
+        queue:
+          comando-analiserisco-motor: ${AWS_SQS_COMANDO_ANALISERISCO_MOTOR:sqs-comando-analiserisco-motor}
+          retorno-analiserisco-motor: ${AWS_SQS_RETORNO_ANALISERISCO_MOTOR:sqs-retorno-analiserisco-motor}
+
+  datasource:
+    url: ${AWS_RDS_URL:jdbc:mysql://localhost:3306/desafiomotordb?useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${AWS_RDS_USER:admin}
+    password: ${AWS_RDS_PASSWORD:admin}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        format_sql: true
+
+### ACTUATOR / MICROMETER
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, beans
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0
+    propagation:
+      type: b3
+
+motor:
+  risco:
+    limite-baixo: 400
+    limite-medio: 700
